@@ -125,6 +125,7 @@ textarea{width:100%;height:160px;background:#050812;color:#c8d3ff;border:1px sol
   <button class="fab" data-panel="status" title="Status">~</button>
   <button class="fab" data-panel="notes" title="Catatan">&#8801;</button>
   <button class="fab" data-panel="setup" title="Setup">&#9881;</button>
+  <button class="fab" data-panel="chat" title="Chat">&#128172;</button>
   <button class="fab" id="hideBtn" title="Hide UI">&#10005;</button>
 </div>
 
@@ -157,12 +158,19 @@ textarea{width:100%;height:160px;background:#050812;color:#c8d3ff;border:1px sol
       <button id="resetSetup">Reset default</button>
     </div>
   </div>
+  <div class="panel" id="panelChat">
+    <h3>Chat AI</h3>
+    <select id="modelSelect" style="width:100%;padding:6px;background:#050812;color:#c8d3ff;border:1px solid #1f2747;border-radius:6px;font-size:12px"></select>
+    <div id="chatLog" style="height:140px;overflow:auto;background:#050812;padding:6px;border:1px solid #1f2747;border-radius:6px;margin:8px 0;font-size:12px"></div>
+    <textarea id="chatInput" style="height:60px" placeholder="Tanya..."></textarea>
+    <div class="row"><button id="sendChat">Kirim</button></div>
+  </div>
 </div>
 
 <script>
 const frame=document.getElementById('termFrame');
 const drawer=document.getElementById('drawer');
-const panels={terminal:'panelTerminal',status:'panelStatus',notes:'panelNotes',setup:'panelSetup'};
+const panels={terminal:'panelTerminal',status:'panelStatus',notes:'panelNotes',setup:'panelSetup',chat:'panelChat'};
 function openPanel(name){
   drawer.classList.add('open');
   backdrop.classList.add('open');
@@ -170,6 +178,7 @@ function openPanel(name){
   document.getElementById(panels[name]).classList.add('active');
   if(name==='notes') loadNotes();
   if(name==='setup') loadSetup();
+  if(name==='chat') loadModels();
 }
 const backdrop=document.getElementById('backdrop');
 function closeDrawer(){drawer.classList.remove('open');backdrop.classList.remove('open');}
@@ -224,6 +233,15 @@ document.getElementById('resetSetup').addEventListener('click',function(){
 });
 setupUrl.addEventListener('change',function(){localStorage.setItem('go_ttyd_term_url',setupUrl.value);syncStatusAndSetup();});
 setupLabel.addEventListener('change',function(){localStorage.setItem('go_ttyd_backend_label',setupLabel.value);syncStatusAndSetup();});
+
+const chatLog=document.getElementById('chatLog');
+const chatInput=document.getElementById('chatInput');
+const modelSelect=document.getElementById('modelSelect');
+let chatMessages=[];
+function escapeHtml(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
+function appendChat(role,text){const div=document.createElement('div');div.innerHTML='<b>'+role+':</b> '+escapeHtml(text);chatLog.appendChild(div);chatLog.scrollTop=chatLog.scrollHeight;}
+async function loadModels(){if(modelSelect.options.length) return;try{const r=await fetch('/api/models');const d=await r.json();(d.models||[]).forEach(function(m){const o=document.createElement('option');o.value=m.id;o.textContent=m.name||m.id;modelSelect.appendChild(o);});}catch(e){}}
+document.getElementById('sendChat').addEventListener('click',async function(){const text=chatInput.value.trim();if(!text)return;appendChat('You',text);chatMessages.push({role:'user',content:text});chatInput.value='';await loadModels();try{const r=await fetch('/api/chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({model:modelSelect.value,messages:chatMessages})});const data=await r.json();const reply=data.choices&&data.choices[0]&&data.choices[0].message&&data.choices[0].message.content?data.choices[0].message.content:(data.error||'No response');appendChat('AI',reply);chatMessages.push({role:'assistant',content:reply});}catch(e){appendChat('AI','Error: '+e.message);}});
 const savedUrl=localStorage.getItem('go_ttyd_term_url');
 if(savedUrl) frame.src=savedUrl;
 syncStatusAndSetup();
