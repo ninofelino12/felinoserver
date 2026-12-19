@@ -133,6 +133,7 @@ textarea{width:100%;height:160px;background:#050812;color:#c8d3ff;border:1px sol
 
 <div class="backdrop" id="backdrop"></div>
 <div class="drawer" id="drawer">
+  <div style="display:flex;justify-content:flex-end;margin-bottom:8px"><button id="showUiBtn" style="padding:4px 8px;border:1px solid #1f2747;border-radius:6px;background:#1f2747;color:#e6e9f2;cursor:pointer;font-size:12px">Tampilkan UI</button></div>
   <div class="panel" id="panelTerminal">
     <h3>Terminal</h3>
     <p class="note">Sesi ttyd aktif di belakang. Gunakan ikon untuk menampilkan panel lain.</p>
@@ -193,7 +194,8 @@ function setActive(name){
   if(name){var btn=document.querySelector('.fab[data-panel="'+name+'"]');if(btn)btn.classList.add('active');}
 }
 document.getElementById('hideBtn').addEventListener('click',function(){document.body.classList.add('hidden-ui');closeDrawer();currentPanel=null;setActive('');});
-document.getElementById('menuBtn').addEventListener('click',function(){document.body.classList.remove('hidden-ui');});
+document.getElementById('menuBtn').addEventListener('click',function(){openPanel('chat');currentPanel='chat';setActive('chat');});
+document.getElementById('showUiBtn').addEventListener('click',function(){document.body.classList.remove('hidden-ui');closeDrawer();currentPanel=null;setActive('');});
 backdrop.addEventListener('click',function(){closeDrawer();currentPanel=null;setActive('');});
 
 document.querySelectorAll('.fab[data-panel]').forEach(function(b){
