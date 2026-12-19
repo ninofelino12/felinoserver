@@ -1,0 +1,14 @@
+[Unit]
+Description=Chromebook LAN Web Terminal Portal
+After=network.target
+
+[Service]
+Type=simple
+WorkingDirectory=%h/web-server-tty
+EnvironmentFile=%h/web-server-tty/.env
+ExecStart=%h/go/go/bin/go run .
+Restart=on-failure
+RestartSec=3
+
+[Install]
+WantedBy=default.target

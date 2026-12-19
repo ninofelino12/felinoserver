@@ -1,0 +1,304 @@
+package main
+
+import (
+	"bytes"
+	"context"
+	"encoding/json"
+	"fmt"
+	"io"
+	"net/http"
+	"os/exec"
+	"strings"
+	"time"
+)
+
+type lsResponse struct {
+	Output string `json:"output"`
+	Error  string `json:"error,omitempty"`
+}
+
+func portalHandler(cfg Config) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path != "/" {
+			http.NotFound(w, r)
+			return
+		}
+		w.Header().Set("Content-Type", "text/html; charset=utf-8")
+		fmt.Fprint(w, portalHTML(cfg))
+	}
+}
+
+func lsHandler(cfg Config) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		if r.Method != http.MethodPost {
+			http.Error(w, "method not allowed", http.StatusMethodNotAllowed)
+			return
+		}
+		ctx, cancel := context.WithTimeout(r.Context(), 3*time.Second)
+		defer cancel()
+		cmd := exec.CommandContext(ctx, "ls", "-la", cfg.BaseDir)
+		out, err := cmd.CombinedOutput()
+		resp := lsResponse{Output: string(out)}
+		if err != nil {
+			// if timeout? exec.CommandContext kills on ctx deadline. We set no ctx deadline here; add.
+			resp.Error = err.Error()
+		}
+		w.Header().Set("Content-Type", "application/json")
+		_ = json.NewEncoder(w).Encode(resp)
+	}
+}
+
+// We'll override lsHandler with timeout version below via init? Instead implement timeout now.
+func init() {}
+
+func tmuxSessionsHandler() http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		cmd := exec.Command("tmux", "list-sessions")
+		out, err := cmd.CombinedOutput()
+		sessions := []string{}
+		if err == nil {
+			for _, line := range strings.Split(strings.TrimSpace(string(out)), "\n") {
+				if line == "" {
+					continue
+				}
+				// session name is before ':'
+				name := line
+				if idx := strings.Index(line, ":"); idx >= 0 {
+					name = line[:idx]
+				}
+				sessions = append(sessions, name)
+			}
+		}
+		w.Header().Set("Content-Type", "application/json")
+		_ = json.NewEncoder(w).Encode(map[string]any{"sessions": sessions, "raw": string(out), "error": errString(err)})
+	}
+}
+
+func errString(err error) string {
+	if err == nil {
+		return ""
+	}
+	return err.Error()
+}
+
+func portalHTML(cfg Config) string {
+	html := `<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Go + ttyd Mobile Web Terminal</title>
+<style>
+html,body{height:100%;margin:0}
+body{overflow:hidden;overscroll-behavior:none;background:#0a0d16;color:#e6e9f2;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;user-select:none;-webkit-user-select:none}
+#termFrame{position:fixed;inset:0;width:100vw;height:100dvh;border:0;background:#000;z-index:0}
+.fab-stack{position:fixed;right:max(12px,env(safe-area-inset-right));bottom:max(16px,env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:10px;z-index:20}
+.fab{width:44px;height:44px;border-radius:50%;background:#1f2747;border:1px solid #3a4a8a;color:#e6e9f2;display:flex;align-items:center;justify-content:center;font-size:16px;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.4);padding:0}
+.fab:hover{background:#263060}
+.fab.active{background:#5b8cff;border-color:#5b8cff}
+.drawer{position:fixed;left:0;bottom:0;right:76px;max-height:42vh;background:#11162a;border:1px solid #1f2747;border-radius:12px 12px 0 0;padding:12px;transform:translateY(100%);transition:transform .25s ease;z-index:15;overflow:auto;box-shadow:0 -4px 16px rgba(0,0,0,.4)}
+.drawer.open{transform:translateY(0)}
+.hidden-ui .fab-stack{display:none}
+.menu-btn{position:fixed;right:max(12px,env(safe-area-inset-right));bottom:max(16px,env(safe-area-inset-bottom));height:44px;padding:0 12px;border-radius:8px;background:#1f2747;border:1px solid #3a4a8a;color:#e6e9f2;display:none;align-items:center;justify-content:center;font-size:14px;cursor:pointer;z-index:20}
+.hidden-ui .menu-btn{display:flex}
+.panel{display:none}
+.panel.active{display:block}
+.panel h3{font-size:13px;margin:0 0 8px;color:#8a92ad;text-transform:uppercase;letter-spacing:.04em}
+.status-row{display:flex;justify-content:space-between;padding:6px 0;font-size:12px;border-bottom:1px solid #1f2747}
+textarea{width:100%;height:160px;background:#050812;color:#c8d3ff;border:1px solid #1f2747;border-radius:8px;padding:8px;font-family:Consolas,monospace;font-size:12px;resize:vertical}
+.setup label{display:block;font-size:11px;color:#8a92ad;margin:8px 0 2px}
+.setup input{width:100%;padding:6px;background:#050812;color:#c8d3ff;border:1px solid #1f2747;border-radius:6px;font-size:12px}
+.setup .row{display:flex;gap:8px;margin-top:8px;flex-wrap:wrap}
+.setup button{padding:6px 10px;border:1px solid #1f2747;border-radius:6px;background:#1f2747;color:#e6e9f2;cursor:pointer;font-size:12px}
+.setup button:hover{background:#263060}
+.note{font-size:11px;color:#8a92ad;margin-top:6px}
+</style>
+</head>
+<body>
+<iframe id="termFrame" src="/terminal/" allow="clipboard-read;clipboard-write"></iframe>
+
+<div class="fab-stack" id="fabStack">
+  <button class="fab" data-panel="terminal" title="Terminal">&gt;_</button>
+  <button class="fab" data-panel="status" title="Status">~</button>
+  <button class="fab" data-panel="notes" title="Catatan">&#8801;</button>
+  <button class="fab" data-panel="setup" title="Setup">&#9881;</button>
+  <button class="fab" id="hideBtn" title="Hide UI">&#10005;</button>
+</div>
+
+<button class="menu-btn" id="menuBtn">&#9776; Menu</button>
+
+<div class="drawer" id="drawer">
+  <div class="panel" id="panelTerminal">
+    <h3>Terminal</h3>
+    <p class="note">Sesi ttyd aktif di belakang. Gunakan ikon untuk menampilkan panel lain.</p>
+  </div>
+  <div class="panel" id="panelStatus">
+    <h3>Status Proxy</h3>
+    <div class="status-row"><span>Backend</span><span>127.0.0.1:__PORT__</span></div>
+    <div class="status-row"><span>Path</span><span>/terminal/</span></div>
+    <div class="status-row"><span>Mode</span><span>Mobile (100dvh)</span></div>
+  </div>
+  <div class="panel" id="panelNotes">
+    <h3>Catatan Cepat</h3>
+    <textarea id="notes" placeholder="Snippet perintah bash/CLI..."></textarea>
+  </div>
+  <div class="panel setup" id="panelSetup">
+    <h3>Setup</h3>
+    <label>URL iframe terminal</label>
+    <input id="setupUrl" type="text">
+    <label>Label backend</label>
+    <input id="setupLabel" type="text">
+    <div class="row">
+      <button id="reloadFrame">Reload iframe</button>
+      <button id="resetSetup">Reset default</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const frame=document.getElementById('termFrame');
+const drawer=document.getElementById('drawer');
+const panels={terminal:'panelTerminal',status:'panelStatus',notes:'panelNotes',setup:'panelSetup'};
+function openPanel(name){
+  drawer.classList.add('open');
+  Object.values(panels).forEach(function(id){document.getElementById(id).classList.remove('active');});
+  document.getElementById(panels[name]).classList.add('active');
+  if(name==='notes') loadNotes();
+  if(name==='setup') loadSetup();
+}
+function closeDrawer(){drawer.classList.remove('open');}
+let currentPanel=null;
+function togglePanel(name){
+  if(currentPanel===name && drawer.classList.contains('open')){closeDrawer();currentPanel=null;setActive('');}
+  else{openPanel(name);currentPanel=name;setActive(name);}
+}
+function setActive(name){
+  document.querySelectorAll('.fab[data-panel]').forEach(function(b){b.classList.remove('active');});
+  if(name){var btn=document.querySelector('.fab[data-panel="'+name+'"]');if(btn)btn.classList.add('active');}
+}
+document.getElementById('hideBtn').onclick=function(){document.body.classList.add('hidden-ui');};
+document.getElementById('menuBtn').onclick=function(){document.body.classList.remove('hidden-ui');};
+
+document.querySelectorAll('.fab[data-panel]').forEach(function(b){
+  b.onclick=function(){togglePanel(b.dataset.panel);};
+});
+
+const notesEl=document.getElementById('notes');
+function loadNotes(){notesEl.value=localStorage.getItem('go_ttyd_quick_notes')||'';}
+notesEl.addEventListener('input',function(){localStorage.setItem('go_ttyd_quick_notes',notesEl.value);});
+
+const setupUrl=document.getElementById('setupUrl');
+const setupLabel=document.getElementById('setupLabel');
+function loadSetup(){
+  setupUrl.value=localStorage.getItem('go_ttyd_term_url')||'/terminal/';
+  setupLabel.value=localStorage.getItem('go_ttyd_backend_label')||'127.0.0.1:__PORT__';
+}
+document.getElementById('reloadFrame').onclick=function(){
+  frame.src=setupUrl.value||'/terminal/';
+  localStorage.setItem('go_ttyd_term_url',setupUrl.value);
+};
+document.getElementById('resetSetup').onclick=function(){
+  localStorage.removeItem('go_ttyd_term_url');
+  localStorage.removeItem('go_ttyd_backend_label');
+  loadSetup();
+  frame.src='/terminal/';
+};
+setupUrl.addEventListener('change',function(){localStorage.setItem('go_ttyd_term_url',setupUrl.value);});
+setupLabel.addEventListener('change',function(){localStorage.setItem('go_ttyd_backend_label',setupLabel.value);});
+const savedUrl=localStorage.getItem('go_ttyd_term_url');
+if(savedUrl) frame.src=savedUrl;
+</script>
+</body>
+</html>`
+	html = strings.Replace(html, "__PORT__", cfg.TTYDPort, -1)
+	return html
+}
+
+// modelsHandler returns free models from OpenRouter.
+func modelsHandler(cfg Config) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		client := &http.Client{Timeout: 20 * time.Second}
+		req, err := http.NewRequest("GET", "https://openrouter.ai/api/v1/models", nil)
+		if err != nil {
+			http.Error(w, err.Error(), http.StatusInternalServerError)
+			return
+		}
+		resp, err := client.Do(req)
+		if err != nil {
+			http.Error(w, err.Error(), http.StatusBadGateway)
+			return
+		}
+		defer resp.Body.Close()
+		var data map[string]any
+		if err := json.NewDecoder(resp.Body).Decode(&data); err != nil {
+			http.Error(w, err.Error(), http.StatusBadGateway)
+			return
+		}
+		// filter free models
+		free := []map[string]any{}
+		if arr, ok := data["data"].([]any); ok {
+			for _, m := range arr {
+				mm, ok := m.(map[string]any)
+				if !ok {
+					continue
+				}
+				pricing, _ := mm["pricing"].(map[string]any)
+				promptPrice, _ := pricing["prompt"].(string)
+				complPrice, _ := pricing["completion"].(string)
+				// free if both prices are "0" or 0
+				isFree := (promptPrice == "0" || promptPrice == "0.0" || promptPrice == "") &&
+					(complPrice == "0" || complPrice == "0.0" || complPrice == "")
+				// also handle numeric 0
+				if pp, ok := pricing["prompt"].(float64); ok && pp != 0 {
+					isFree = false
+				}
+				if cp, ok := pricing["completion"].(float64); ok && cp != 0 {
+					isFree = false
+				}
+				if isFree {
+					free = append(free, map[string]any{
+						"id":   mm["id"],
+						"name": mm["name"],
+					})
+				}
+			}
+		}
+		json.NewEncoder(w).Encode(map[string]any{"models": free})
+	}
+}
+
+// chatHandler proxies a chat request to OpenRouter.
+func chatHandler(cfg Config) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		if cfg.OpenRouterKey == "" {
+			http.Error(w, "OPENROUTER_API_KEY not set", http.StatusServiceUnavailable)
+			return
+		}
+		var body map[string]any
+		if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+			http.Error(w, "invalid json", http.StatusBadRequest)
+			return
+		}
+		b, _ := json.Marshal(body)
+		client := &http.Client{Timeout: 90 * time.Second}
+		req, err := http.NewRequest("POST", "https://openrouter.ai/api/v1/chat/completions", bytes.NewReader(b))
+		if err != nil {
+			http.Error(w, err.Error(), http.StatusInternalServerError)
+			return
+		}
+		req.Header.Set("Authorization", "Bearer "+cfg.OpenRouterKey)
+		req.Header.Set("Content-Type", "application/json")
+		req.Header.Set("HTTP-Referer", "http://localhost")
+		req.Header.Set("X-Title", "Chromebook Portal")
+		resp, err := client.Do(req)
+		if err != nil {
+			http.Error(w, err.Error(), http.StatusBadGateway)
+			return
+		}
+		defer resp.Body.Close()
+		w.WriteHeader(resp.StatusCode)
+		io.Copy(w, resp.Body)
+	}
+}

@@ -1,0 +1,4 @@
+.env
+*.exe
+chromebook-portal
+web-server-tty
