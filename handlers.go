@@ -240,7 +240,7 @@ textarea{width:100%;height:160px;background:#050812;color:#c8d3ff;border:1px sol
     <input id="cxGithub" placeholder="Alamat GitHub" style="width:100%;padding:6px;background:#050812;color:#c8d3ff;border:1px solid #1f2747;border-radius:6px;font-size:12px;margin-bottom:4px">
     <input id="cxPurpose" placeholder="Keperluan coding" style="width:100%;padding:6px;background:#050812;color:#c8d3ff;border:1px solid #1f2747;border-radius:6px;font-size:12px;margin-bottom:4px">
     <textarea id="cxContent" style="height:120px" placeholder="Markdown..."></textarea>
-    <div class="row"><button id="cxSave">Simpan</button><button id="cxNew">Baru</button></div>
+    <div class="row"><button id="cxSave">Simpan</button><button id="cxNew">Tambah</button></div>
     <div id="cxList" style="margin-top:8px"></div>
   </div>
   <div class="panel" id="panelChat">
