@@ -25,7 +25,7 @@ func startTTYD(cfg Config) error {
 		"-t", "lineHeight=1.3",
 		"-t", "cursorBlink=true",
 		"-t", "scrollback=10000",
-		"tmux", "new-session", "-A", "-s",
+		"tmux", "new-session", "-A", "-s", "main",
 	}
 	cmd := exec.Command(bin, args...)
 	cmd.Stdout = os.Stdout

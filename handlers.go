@@ -74,6 +74,23 @@ func tmuxSessionsHandler() http.HandlerFunc {
 	}
 }
 
+func killSessionHandler() http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		if r.Method != http.MethodPost {
+			http.Error(w, "method not allowed", http.StatusMethodNotAllowed)
+			return
+		}
+		cmd := exec.Command("tmux", "kill-session", "-t", "main")
+		out, err := cmd.CombinedOutput()
+		w.Header().Set("Content-Type", "application/json")
+		_ = json.NewEncoder(w).Encode(map[string]any{
+			"ok":      err == nil,
+			"output":  string(out),
+			"error":   errString(err),
+		})
+	}
+}
+
 func errString(err error) string {
 	if err == nil {
 		return ""
@@ -137,6 +154,7 @@ textarea{width:100%;height:160px;background:#050812;color:#c8d3ff;border:1px sol
   <div class="panel" id="panelTerminal">
     <h3>Terminal</h3>
     <p class="note">Sesi ttyd aktif di belakang. Gunakan ikon untuk menampilkan panel lain.</p>
+    <div class="row"><button id="killSession">Hapus sesi tty</button></div>
   </div>
   <div class="panel" id="panelStatus">
     <h3>Status Proxy</h3>
@@ -197,6 +215,7 @@ document.getElementById('hideBtn').addEventListener('click',function(){document.
 document.getElementById('menuBtn').addEventListener('click',function(){openPanel('chat');currentPanel='chat';setActive('chat');});
 document.getElementById('showUiBtn').addEventListener('click',function(){document.body.classList.remove('hidden-ui');closeDrawer();currentPanel=null;setActive('');});
 backdrop.addEventListener('click',function(){closeDrawer();currentPanel=null;setActive('');});
+document.getElementById('killSession').addEventListener('click',async function(){try{await fetch('/api/kill-session',{method:'POST'});}catch(e){}frame.src='/terminal/';});
 
 document.querySelectorAll('.fab[data-panel]').forEach(function(b){
   b.addEventListener('click',function(){togglePanel(b.dataset.panel);});
