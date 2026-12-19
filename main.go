@@ -25,6 +25,7 @@ func main() {
 	mux.Handle("/api/ls", authMiddleware(cfg, http.HandlerFunc(lsHandler(cfg))))
 	mux.Handle("/api/tmux-sessions", authMiddleware(cfg, http.HandlerFunc(tmuxSessionsHandler())))
 	mux.Handle("/api/kill-session", authMiddleware(cfg, http.HandlerFunc(killSessionHandler())))
+	mux.Handle("/api/send-key", authMiddleware(cfg, http.HandlerFunc(sendKeyHandler())))
 	mux.Handle("/api/models", authMiddleware(cfg, http.HandlerFunc(modelsHandler(cfg))))
 	mux.Handle("/api/chat", authMiddleware(cfg, http.HandlerFunc(chatHandler(cfg))))
 	mux.Handle("/terminal/", authMiddleware(cfg, http.HandlerFunc(terminalHandler(cfg))))

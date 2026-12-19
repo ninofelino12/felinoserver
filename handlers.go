@@ -91,6 +91,50 @@ func killSessionHandler() http.HandlerFunc {
 	}
 }
 
+func sendKeyHandler() http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		if r.Method != http.MethodPost {
+			http.Error(w, "method not allowed", http.StatusMethodNotAllowed)
+			return
+		}
+		var body struct {
+			Key string `json:"key"`
+		}
+		if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+			http.Error(w, "invalid json", http.StatusBadRequest)
+			return
+		}
+		tmuxKey := ""
+		switch body.Key {
+		case "ctrl-c":
+			tmuxKey = "C-c"
+		case "esc":
+			tmuxKey = "Escape"
+		case "up":
+			tmuxKey = "Up"
+		case "down":
+			tmuxKey = "Down"
+		case "left":
+			tmuxKey = "Left"
+		case "right":
+			tmuxKey = "Right"
+		case "enter":
+			tmuxKey = "Enter"
+		default:
+			http.Error(w, "unknown key", http.StatusBadRequest)
+			return
+		}
+		cmd := exec.Command("tmux", "send-keys", "-t", "main", tmuxKey)
+		out, err := cmd.CombinedOutput()
+		w.Header().Set("Content-Type", "application/json")
+		_ = json.NewEncoder(w).Encode(map[string]any{
+			"ok":     err == nil,
+			"output": string(out),
+			"error":  errString(err),
+		})
+	}
+}
+
 func errString(err error) string {
 	if err == nil {
 		return ""
@@ -113,6 +157,8 @@ body{overflow:hidden;overscroll-behavior:none;background:#0a0d16;color:#e6e9f2;f
 .fab-stack{position:fixed;right:max(12px,env(safe-area-inset-right));bottom:max(16px,env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:10px;z-index:20}
 .fab{width:44px;height:44px;border-radius:50%;background:#1f2747;border:1px solid #3a4a8a;color:#e6e9f2;display:flex;align-items:center;justify-content:center;font-size:16px;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.4);padding:0}
 .fab:hover{background:#263060}
+.keybar{position:fixed;left:max(12px,env(safe-area-inset-left));bottom:max(16px,env(safe-area-inset-bottom));display:flex;gap:6px;z-index:20;flex-wrap:wrap;max-width:60%}
+.keybar button{height:36px;padding:0 10px;border-radius:8px;background:#1f2747;border:1px solid #3a4a8a;color:#e6e9f2;font-size:12px;cursor:pointer}
 .fab.active{background:#5b8cff;border-color:#5b8cff}
 .drawer{position:fixed;left:0;bottom:0;right:0;max-height:48dvh;background:#11162a;border:1px solid #1f2747;border-radius:12px 12px 0 0;padding:12px;padding-bottom:max(14px,env(safe-area-inset-bottom));transform:translateY(100%);transition:transform .25s ease;z-index:15;overflow-y:auto;overflow-x:hidden;box-shadow:0 -4px 16px rgba(0,0,0,.4);user-select:text;-webkit-user-select:text}
 .drawer.open{transform:translateY(0)}
@@ -147,6 +193,16 @@ textarea{width:100%;height:160px;background:#050812;color:#c8d3ff;border:1px sol
 </div>
 
 <button class="menu-btn" id="menuBtn">&#9776; Menu</button>
+
+<div class="keybar" id="keybar">
+  <button data-key="ctrl-c">Ctrl-C</button>
+  <button data-key="esc">Esc</button>
+  <button data-key="up">↑</button>
+  <button data-key="down">↓</button>
+  <button data-key="left">←</button>
+  <button data-key="right">→</button>
+  <button data-key="enter">Enter</button>
+</div>
 
 <div class="backdrop" id="backdrop"></div>
 <div class="drawer" id="drawer">
@@ -215,6 +271,7 @@ document.getElementById('hideBtn').addEventListener('click',function(){document.
 document.getElementById('menuBtn').addEventListener('click',function(){openPanel('chat');currentPanel='chat';setActive('chat');});
 document.getElementById('showUiBtn').addEventListener('click',function(){document.body.classList.remove('hidden-ui');closeDrawer();currentPanel=null;setActive('');});
 backdrop.addEventListener('click',function(){closeDrawer();currentPanel=null;setActive('');});
+document.querySelectorAll('#keybar button').forEach(function(b){b.addEventListener('click',async function(){try{await fetch('/api/send-key',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({key:b.dataset.key})});}catch(e){}});});
 document.getElementById('killSession').addEventListener('click',async function(){try{await fetch('/api/kill-session',{method:'POST'});}catch(e){}frame.src='/terminal/';});
 
 document.querySelectorAll('.fab[data-panel]').forEach(function(b){
