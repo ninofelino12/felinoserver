@@ -28,9 +28,11 @@ func initDB(cfg Config) error {
 		github_url text NOT NULL DEFAULT '',
 		purpose text NOT NULL DEFAULT '',
 		created_at timestamptz NOT NULL DEFAULT now(),
-		updated_at timestamptz NOT NULL DEFAULT now()
+		updated_at timestamptz NOT NULL DEFAULT now(),
+		tags text[] NOT NULL DEFAULT '{}'
 	)`); err != nil {
 		return fmt.Errorf("create table: %w", err)
 	}
+	_, _ = db.Exec(context.Background(), "ALTER TABLE codex.items ADD COLUMN IF NOT EXISTS tags text[] NOT NULL DEFAULT '{}'")
 	return nil
 }
