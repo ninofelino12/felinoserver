@@ -25,6 +25,8 @@ PORTAL_PASS=admin
 OPENROUTER_API_KEY=sk-or-v1-...
 # Atau Vercel AI Gateway:
 # AI_GATEWAY_API_KEY=vck_...
+# Neon / Postgres (untuk panel Codex):
+# DATABASE_URL=postgres://user:pass@host/db?sslmode=require
 ```
 
 ## Menjalankan
