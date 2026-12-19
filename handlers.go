@@ -174,7 +174,8 @@ body{overflow:hidden;overscroll-behavior:none;background:#0a0d16;color:#e6e9f2;f
 textarea{width:100%;height:160px;background:#050812;color:#c8d3ff;border:1px solid #1f2747;border-radius:8px;padding:8px;font-family:Consolas,monospace;font-size:12px;resize:vertical}
 .setup label{display:block;font-size:11px;color:#8a92ad;margin:8px 0 2px}
 .setup input{width:100%;padding:6px;background:#050812;color:#c8d3ff;border:1px solid #1f2747;border-radius:6px;font-size:12px}
-.row{display:flex;gap:8px;margin-top:8px;flex-wrap:wrap;position:sticky;bottom:64px;background:#11162a;padding:8px 0;z-index:5}
+.row{display:flex;gap:8px;margin-top:8px;flex-wrap:wrap}
+.codex-actions{position:sticky;bottom:64px;background:#11162a;padding:8px 0;z-index:5}
 .row button{padding:6px 10px;border:1px solid #1f2747;border-radius:6px;background:#1f2747;color:#e6e9f2;cursor:pointer;font-size:12px}
 .row button:hover{background:#263060}
 .note{font-size:11px;color:#8a92ad;margin-top:6px}
@@ -242,7 +243,7 @@ textarea{width:100%;height:160px;background:#050812;color:#c8d3ff;border:1px sol
     <input id="cxPurpose" placeholder="Keperluan coding" style="width:100%;padding:6px;background:#050812;color:#c8d3ff;border:1px solid #1f2747;border-radius:6px;font-size:12px;margin-bottom:4px">
     <input id="cxTags" placeholder="Tags: html,go,esp32" style="width:100%;padding:6px;background:#050812;color:#c8d3ff;border:1px solid #1f2747;border-radius:6px;font-size:12px;margin-bottom:4px">
     <textarea id="cxContent" style="height:120px" placeholder="Markdown..."></textarea>
-    <div class="row"><button id="cxSave">Simpan</button><button id="cxNew">Tambah</button></div>
+    <div class="row codex-actions"><button id="cxSave">Simpan</button><button id="cxNew">Tambah</button></div>
     <div id="cxList" style="margin-top:8px"></div>
   </div>
   <div class="panel" id="panelChat">
@@ -335,7 +336,7 @@ async function loadModels(){if(modelSelect.options.length) return;try{const r=aw
 document.getElementById('sendChat').addEventListener('click',async function(){const text=chatInput.value.trim();if(!text)return;appendChat('You',text);chatMessages.push({role:'user',content:text});chatInput.value='';await loadModels();try{const r=await fetch('/api/chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({model:modelSelect.value,messages:chatMessages})});const text=await r.text();let data={};try{data=JSON.parse(text);}catch(e){appendChat('AI','Error: '+text);return;}const errMsg=data.error?(data.error.message||JSON.stringify(data.error)):'No response';
 const reply=data.choices&&data.choices[0]&&data.choices[0].message&&data.choices[0].message.content?data.choices[0].message.content:errMsg;appendChat('AI',reply);chatMessages.push({role:'assistant',content:reply});}catch(e){appendChat('AI','Error: '+e.message);}});
 let codexItems=[];let codexEditing=null;
-async function loadCodex(){try{const r=await fetch('/api/codex');const d=await r.json();codexItems=d.items||[];const list=document.getElementById('cxList');list.innerHTML='';codexItems.forEach(function(it){const div=document.createElement('div');div.style.borderBottom='1px solid #1f2747';div.style.padding='6px 0';div.innerHTML='<b>'+escapeHtml(it.title)+'</b><br><span style="color:#8a92ad">'+escapeHtml(it.github_url)+'</span><br><span style="color:#8a92ad">'+escapeHtml(it.purpose)+'</span><br><span style="color:#5b8cff">'+escapeHtml((it.tags||[]).join(', '))+'</span><br><button class="cxEdit" data-id="'+it.id+'">Edit</button> <button class="cxDel" data-id="'+it.id+'">Hapus</button>';list.appendChild(div);});list.querySelectorAll('.cxEdit').forEach(function(b){b.addEventListener('click',function(){const id=parseInt(b.dataset.id);const it=codexItems.find(function(x){return x.id===id;});if(!it)return;codexEditing=id;      document.getElementById('cxTitle').value=it.title;
+async function loadCodex(){try{const r=await fetch('/api/codex');const d=await r.json();codexItems=d.items||[];const list=document.getElementById('cxList');list.innerHTML='';codexItems.forEach(function(it){const div=document.createElement('div');div.style.borderBottom='1px solid #1f2747';div.style.padding='6px 0';div.innerHTML='<b>'+escapeHtml(it.title)+'</b><br><span style="color:#8a92ad">'+escapeHtml(it.github_url)+'</span><br><span style="color:#8a92ad">'+escapeHtml(it.purpose)+'</span><br><span style="color:#5b8cff">'+escapeHtml((it.tags||[]).join(', '))+'</span><div class="row"><button class="cxEdit" data-id="'+it.id+'">Edit</button><button class="cxDel" data-id="'+it.id+'">Hapus</button></div>';list.appendChild(div);});list.querySelectorAll('.cxEdit').forEach(function(b){b.addEventListener('click',function(){const id=parseInt(b.dataset.id);const it=codexItems.find(function(x){return x.id===id;});if(!it)return;codexEditing=id;      document.getElementById('cxTitle').value=it.title;
       document.getElementById('cxGithub').value=it.github_url;
       document.getElementById('cxPurpose').value=it.purpose;
       document.getElementById('cxTags').value=(it.tags||[]).join(',');
