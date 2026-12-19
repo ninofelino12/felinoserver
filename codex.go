@@ -99,10 +99,11 @@ func codexItemHandler() http.HandlerFunc {
 			_ = json.NewEncoder(w).Encode(it)
 		case http.MethodPut:
 			var in struct {
-				Title     string `json:"title"`
-				Content   string `json:"content"`
-				GitHubURL string `json:"github_url"`
-				Purpose   string `json:"purpose"`
+				Title     string   `json:"title"`
+				Content   string   `json:"content"`
+				GitHubURL string   `json:"github_url"`
+				Purpose   string   `json:"purpose"`
+				Tags      []string `json:"tags"`
 			}
 			if err := json.NewDecoder(r.Body).Decode(&in); err != nil {
 				http.Error(w, "invalid json", http.StatusBadRequest)
