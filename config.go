@@ -17,6 +17,7 @@ type Config struct {
 	PortalHost     string
 	OpenRouterKey   string
 	AIGatewayKey    string
+	DatabaseURL     string
 }
 
 func loadEnv() {
@@ -89,5 +90,6 @@ func loadConfig() Config {
 		PortalHost:    getenv("PORTAL_HOST", "PUBLIC_HOST"),
 		OpenRouterKey:  getenv("OPENROUTER_API_KEY", "OPENROUTER_KEY", "OR_API_KEY"),
 		AIGatewayKey:   getenv("AI_GATEWAY_API_KEY", "VERCEL_AI_GATEWAY_API_KEY", "AIGATEWAY_API_KEY"),
+		DatabaseURL:    getenv("DATABASE_URL", "NEON_DATABASE_URL", "POSTGRES_URL"),
 	}
 }

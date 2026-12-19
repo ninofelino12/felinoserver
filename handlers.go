@@ -189,6 +189,7 @@ textarea{width:100%;height:160px;background:#050812;color:#c8d3ff;border:1px sol
   <button class="fab" data-panel="notes" title="Catatan">&#8801;</button>
   <button class="fab" data-panel="setup" title="Setup">&#9881;</button>
   <button class="fab" data-panel="chat" title="Chat">&#128172;</button>
+  <button class="fab" data-panel="codex" title="Codex">C</button>
   <button class="fab" id="hideBtn" title="Hide UI">&#10005;</button>
 </div>
 
@@ -233,6 +234,15 @@ textarea{width:100%;height:160px;background:#050812;color:#c8d3ff;border:1px sol
       <button id="resetSetup">Reset default</button>
     </div>
   </div>
+  <div class="panel" id="panelCodex">
+    <h3>Codex (MD / GitHub / Keperluan)</h3>
+    <input id="cxTitle" placeholder="Judul" style="width:100%;padding:6px;background:#050812;color:#c8d3ff;border:1px solid #1f2747;border-radius:6px;font-size:12px;margin-bottom:4px">
+    <input id="cxGithub" placeholder="Alamat GitHub" style="width:100%;padding:6px;background:#050812;color:#c8d3ff;border:1px solid #1f2747;border-radius:6px;font-size:12px;margin-bottom:4px">
+    <input id="cxPurpose" placeholder="Keperluan coding" style="width:100%;padding:6px;background:#050812;color:#c8d3ff;border:1px solid #1f2747;border-radius:6px;font-size:12px;margin-bottom:4px">
+    <textarea id="cxContent" style="height:120px" placeholder="Markdown..."></textarea>
+    <div class="row"><button id="cxSave">Simpan</button><button id="cxNew">Baru</button></div>
+    <div id="cxList" style="margin-top:8px"></div>
+  </div>
   <div class="panel" id="panelChat">
     <h3>Chat AI</h3>
     <select id="modelSelect" style="width:100%;padding:6px;background:#050812;color:#c8d3ff;border:1px solid #1f2747;border-radius:6px;font-size:12px"></select>
@@ -245,7 +255,7 @@ textarea{width:100%;height:160px;background:#050812;color:#c8d3ff;border:1px sol
 <script>
 const frame=document.getElementById('termFrame');
 const drawer=document.getElementById('drawer');
-const panels={terminal:'panelTerminal',status:'panelStatus',notes:'panelNotes',setup:'panelSetup',chat:'panelChat'};
+const panels={terminal:'panelTerminal',status:'panelStatus',notes:'panelNotes',setup:'panelSetup',chat:'panelChat',codex:'panelCodex'};
 function openPanel(name){
   drawer.classList.add('open');
   backdrop.classList.add('open');
@@ -254,6 +264,7 @@ function openPanel(name){
   if(name==='notes') loadNotes();
   if(name==='setup') loadSetup();
   if(name==='chat') loadModels();
+  if(name==='codex') loadCodex();
 }
 const backdrop=document.getElementById('backdrop');
 function closeDrawer(){drawer.classList.remove('open');backdrop.classList.remove('open');}
@@ -321,6 +332,10 @@ function appendChat(role,text){const div=document.createElement('div');div.inner
 async function loadModels(){if(modelSelect.options.length) return;try{const r=await fetch('/api/models');const text=await r.text();let d={};try{d=JSON.parse(text);}catch(e){appendChat('AI','Error: '+text);return;} (d.models||[]).forEach(function(m){const o=document.createElement('option');o.value=m.id;o.textContent=m.name||m.id;modelSelect.appendChild(o);});}catch(e){}}
 document.getElementById('sendChat').addEventListener('click',async function(){const text=chatInput.value.trim();if(!text)return;appendChat('You',text);chatMessages.push({role:'user',content:text});chatInput.value='';await loadModels();try{const r=await fetch('/api/chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({model:modelSelect.value,messages:chatMessages})});const text=await r.text();let data={};try{data=JSON.parse(text);}catch(e){appendChat('AI','Error: '+text);return;}const errMsg=data.error?(data.error.message||JSON.stringify(data.error)):'No response';
 const reply=data.choices&&data.choices[0]&&data.choices[0].message&&data.choices[0].message.content?data.choices[0].message.content:errMsg;appendChat('AI',reply);chatMessages.push({role:'assistant',content:reply});}catch(e){appendChat('AI','Error: '+e.message);}});
+let codexItems=[];let codexEditing=null;
+async function loadCodex(){try{const r=await fetch('/api/codex');const d=await r.json();codexItems=d.items||[];const list=document.getElementById('cxList');list.innerHTML='';codexItems.forEach(function(it){const div=document.createElement('div');div.style.borderBottom='1px solid #1f2747';div.style.padding='6px 0';div.innerHTML='<b>'+escapeHtml(it.title)+'</b><br><span style="color:#8a92ad">'+escapeHtml(it.github_url)+'</span><br><span style="color:#8a92ad">'+escapeHtml(it.purpose)+'</span><br><button class="cxEdit" data-id="'+it.id+'">Edit</button> <button class="cxDel" data-id="'+it.id+'">Hapus</button>';list.appendChild(div);});list.querySelectorAll('.cxEdit').forEach(function(b){b.addEventListener('click',function(){const id=parseInt(b.dataset.id);const it=codexItems.find(function(x){return x.id===id;});if(!it)return;codexEditing=id;document.getElementById('cxTitle').value=it.title;document.getElementById('cxGithub').value=it.github_url;document.getElementById('cxPurpose').value=it.purpose;document.getElementById('cxContent').value=it.content;});});list.querySelectorAll('.cxDel').forEach(function(b){b.addEventListener('click',async function(){const id=parseInt(b.dataset.id);await fetch('/api/codex/'+id,{method:'DELETE'});await loadCodex();});});}catch(e){}}
+document.getElementById('cxSave').addEventListener('click',async function(){const payload={title:document.getElementById('cxTitle').value,github_url:document.getElementById('cxGithub').value,purpose:document.getElementById('cxPurpose').value,content:document.getElementById('cxContent').value};const url=codexEditing?('/api/codex/'+codexEditing):'/api/codex';const method=codexEditing?'PUT':'POST';await fetch(url,{method:method,headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});codexEditing=null;document.getElementById('cxTitle').value='';document.getElementById('cxGithub').value='';document.getElementById('cxPurpose').value='';document.getElementById('cxContent').value='';await loadCodex();});
+document.getElementById('cxNew').addEventListener('click',function(){codexEditing=null;document.getElementById('cxTitle').value='';document.getElementById('cxGithub').value='';document.getElementById('cxPurpose').value='';document.getElementById('cxContent').value='';});
 const savedUrl=localStorage.getItem('go_ttyd_term_url');
 if(savedUrl) frame.src=savedUrl;
 syncStatusAndSetup();

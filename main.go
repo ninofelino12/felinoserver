@@ -10,6 +10,9 @@ import (
 
 func main() {
 	cfg := loadConfig()
+	if err := initDB(cfg); err != nil {
+		log.Printf("database not ready: %v", err)
+	}
 	log.Printf("chromebook-portal starting on :%s baseDir=%s", cfg.Port, cfg.BaseDir)
 
 	// Start ttyd (loopback only) if available.
@@ -26,6 +29,8 @@ func main() {
 	mux.Handle("/api/tmux-sessions", authMiddleware(cfg, http.HandlerFunc(tmuxSessionsHandler())))
 	mux.Handle("/api/kill-session", authMiddleware(cfg, http.HandlerFunc(killSessionHandler())))
 	mux.Handle("/api/send-key", authMiddleware(cfg, http.HandlerFunc(sendKeyHandler())))
+	mux.Handle("/api/codex", authMiddleware(cfg, http.HandlerFunc(codexCollectionHandler())))
+	mux.Handle("/api/codex/{id}", authMiddleware(cfg, http.HandlerFunc(codexItemHandler())))
 	mux.Handle("/api/models", authMiddleware(cfg, http.HandlerFunc(modelsHandler(cfg))))
 	mux.Handle("/api/chat", authMiddleware(cfg, http.HandlerFunc(chatHandler(cfg))))
 	mux.Handle("/terminal/", authMiddleware(cfg, http.HandlerFunc(terminalHandler(cfg))))
