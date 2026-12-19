@@ -115,7 +115,7 @@ textarea{width:100%;height:160px;background:#050812;color:#c8d3ff;border:1px sol
 </style>
 </head>
 <body>
-<iframe id="termFrame" src="/terminal/" allow="clipboard-read;clipboard-write"></iframe>
+<iframe id="termFrame" src="/terminal/" allow="clipboard-read;clipboard-write" allowfullscreen scrolling="no"></iframe>
 
 <div class="fab-stack" id="fabStack">
   <button class="fab" data-panel="terminal" title="Terminal">&gt;_</button>
