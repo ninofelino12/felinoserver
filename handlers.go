@@ -89,14 +89,16 @@ func portalHTML(cfg Config) string {
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Go + ttyd Mobile Web Terminal</title>
 <style>
+*{box-sizing:border-box}
 html,body{height:100%;margin:0}
 body{overflow:hidden;overscroll-behavior:none;background:#0a0d16;color:#e6e9f2;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;user-select:none;-webkit-user-select:none}
-#termFrame{position:fixed;top:0;left:0;right:76px;bottom:0;width:auto;height:100dvh;border:0;background:#000;z-index:0}
+#termFrame{position:fixed;top:0;left:0;right:calc(68px + env(safe-area-inset-right));bottom:0;width:auto;height:100dvh;border:0;background:#000;z-index:0;transition:right .2s ease,width .2s ease}
+body.hidden-ui #termFrame{right:0;width:100%}
 .fab-stack{position:fixed;right:max(12px,env(safe-area-inset-right));bottom:max(16px,env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:10px;z-index:20}
 .fab{width:44px;height:44px;border-radius:50%;background:#1f2747;border:1px solid #3a4a8a;color:#e6e9f2;display:flex;align-items:center;justify-content:center;font-size:16px;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.4);padding:0}
 .fab:hover{background:#263060}
 .fab.active{background:#5b8cff;border-color:#5b8cff}
-.drawer{position:fixed;left:0;bottom:0;right:76px;max-height:42vh;background:#11162a;border:1px solid #1f2747;border-radius:12px 12px 0 0;padding:12px;transform:translateY(100%);transition:transform .25s ease;z-index:15;overflow:auto;box-shadow:0 -4px 16px rgba(0,0,0,.4)}
+.drawer{position:fixed;left:0;bottom:env(safe-area-inset-bottom);right:calc(68px + env(safe-area-inset-right));max-height:48dvh;background:#11162a;border:1px solid #1f2747;border-radius:12px 12px 0 0;padding:12px;padding-bottom:max(14px,env(safe-area-inset-bottom));transform:translateY(100%);transition:transform .25s ease;z-index:15;overflow-y:auto;overflow-x:hidden;box-shadow:0 -4px 16px rgba(0,0,0,.4);user-select:text;-webkit-user-select:text}
 .drawer.open{transform:translateY(0)}
 .backdrop{position:fixed;inset:0;background:rgba(0,0,0,.25);z-index:14;display:none}
 .backdrop.open{display:block}
@@ -117,7 +119,7 @@ textarea{width:100%;height:160px;background:#050812;color:#c8d3ff;border:1px sol
 </style>
 </head>
 <body>
-<iframe id="termFrame" src="/terminal/" allow="clipboard-read;clipboard-write" allowfullscreen scrolling="no"></iframe>
+<iframe id="termFrame" src="/terminal/" allow="clipboard-read;clipboard-write" allowfullscreen></iframe>
 
 <div class="fab-stack" id="fabStack">
   <button class="fab" data-panel="terminal" title="Terminal">&gt;_</button>
@@ -137,8 +139,8 @@ textarea{width:100%;height:160px;background:#050812;color:#c8d3ff;border:1px sol
   </div>
   <div class="panel" id="panelStatus">
     <h3>Status Proxy</h3>
-    <div class="status-row"><span>Backend</span><span>127.0.0.1:__PORT__</span></div>
-    <div class="status-row"><span>Path</span><span>/terminal/</span></div>
+    <div class="status-row"><span>Backend</span><span id="statusBackend">127.0.0.1:__PORT__</span></div>
+    <div class="status-row"><span>Path</span><span id="statusPath">/terminal/</span></div>
     <div class="status-row"><span>Mode</span><span>Mobile (100dvh)</span></div>
   </div>
   <div class="panel" id="panelNotes">
@@ -172,7 +174,6 @@ function openPanel(name){
 }
 const backdrop=document.getElementById('backdrop');
 function closeDrawer(){drawer.classList.remove('open');backdrop.classList.remove('open');}
-function openDrawer(){backdrop.classList.add('open');}
 let currentPanel=null;
 function togglePanel(name){
   if(currentPanel===name && drawer.classList.contains('open')){closeDrawer();currentPanel=null;setActive('');}
@@ -182,12 +183,12 @@ function setActive(name){
   document.querySelectorAll('.fab[data-panel]').forEach(function(b){b.classList.remove('active');});
   if(name){var btn=document.querySelector('.fab[data-panel="'+name+'"]');if(btn)btn.classList.add('active');}
 }
-document.getElementById('hideBtn').onclick=function(){document.body.classList.add('hidden-ui');};
-document.getElementById('menuBtn').onclick=function(){document.body.classList.remove('hidden-ui');};
-backdrop.onclick=function(){closeDrawer();currentPanel=null;setActive('');};
+document.getElementById('hideBtn').addEventListener('click',function(){document.body.classList.add('hidden-ui');closeDrawer();currentPanel=null;setActive('');});
+document.getElementById('menuBtn').addEventListener('click',function(){document.body.classList.remove('hidden-ui');});
+backdrop.addEventListener('click',function(){closeDrawer();currentPanel=null;setActive('');});
 
 document.querySelectorAll('.fab[data-panel]').forEach(function(b){
-  b.onclick=function(){togglePanel(b.dataset.panel);};
+  b.addEventListener('click',function(){togglePanel(b.dataset.panel);});
 });
 
 const notesEl=document.getElementById('notes');
@@ -196,24 +197,36 @@ notesEl.addEventListener('input',function(){localStorage.setItem('go_ttyd_quick_
 
 const setupUrl=document.getElementById('setupUrl');
 const setupLabel=document.getElementById('setupLabel');
-function loadSetup(){
-  setupUrl.value=localStorage.getItem('go_ttyd_term_url')||'/terminal/';
-  setupLabel.value=localStorage.getItem('go_ttyd_backend_label')||'127.0.0.1:__PORT__';
+function syncStatusAndSetup(){
+  var url=localStorage.getItem('go_ttyd_term_url')||'/terminal/';
+  var label=localStorage.getItem('go_ttyd_backend_label')||'127.0.0.1:__PORT__';
+  setupUrl.value=url;
+  setupLabel.value=label;
+  var sb=document.getElementById('statusBackend');
+  if(sb) sb.textContent=label;
+  var sp=document.getElementById('statusPath');
+  if(sp) sp.textContent=url;
 }
-document.getElementById('reloadFrame').onclick=function(){
+function loadSetup(){
+  syncStatusAndSetup();
+}
+document.getElementById('reloadFrame').addEventListener('click',function(){
   frame.src=setupUrl.value||'/terminal/';
   localStorage.setItem('go_ttyd_term_url',setupUrl.value);
-};
-document.getElementById('resetSetup').onclick=function(){
+  syncStatusAndSetup();
+});
+document.getElementById('resetSetup').addEventListener('click',function(){
   localStorage.removeItem('go_ttyd_term_url');
   localStorage.removeItem('go_ttyd_backend_label');
   loadSetup();
   frame.src='/terminal/';
-};
-setupUrl.addEventListener('change',function(){localStorage.setItem('go_ttyd_term_url',setupUrl.value);});
-setupLabel.addEventListener('change',function(){localStorage.setItem('go_ttyd_backend_label',setupLabel.value);});
+  syncStatusAndSetup();
+});
+setupUrl.addEventListener('change',function(){localStorage.setItem('go_ttyd_term_url',setupUrl.value);syncStatusAndSetup();});
+setupLabel.addEventListener('change',function(){localStorage.setItem('go_ttyd_backend_label',setupLabel.value);syncStatusAndSetup();});
 const savedUrl=localStorage.getItem('go_ttyd_term_url');
 if(savedUrl) frame.src=savedUrl;
+syncStatusAndSetup();
 </script>
 </body>
 </html>`
