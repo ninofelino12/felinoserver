@@ -56,3 +56,4 @@ systemctl --user start chromebook-portal.service
 
 - `.env` tidak ikut commit (gitignored).
 - Chat memakai OpenRouter jika key tersedia, lalu fallback ke Vercel AI Gateway.
+- Data codex disimpan di Neon/Postgres. Lihat `docs/neon-codex.md` untuk skema dan endpoint.
