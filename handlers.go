@@ -257,10 +257,19 @@ func modelsHandler(cfg Config) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "application/json")
 		client := &http.Client{Timeout: 20 * time.Second}
-		req, err := http.NewRequest("GET", "https://openrouter.ai/api/v1/models", nil)
+		modelsURL := "https://ai-gateway.vercel.sh/v1/models"
+		if cfg.OpenRouterKey != "" {
+			modelsURL = "https://openrouter.ai/api/v1/models"
+		}
+		req, err := http.NewRequest("GET", modelsURL, nil)
 		if err != nil {
 			http.Error(w, err.Error(), http.StatusInternalServerError)
 			return
+		}
+		if cfg.OpenRouterKey != "" {
+			req.Header.Set("Authorization", "Bearer "+cfg.OpenRouterKey)
+		} else if cfg.AIGatewayKey != "" {
+			req.Header.Set("Authorization", "Bearer "+cfg.AIGatewayKey)
 		}
 		resp, err := client.Do(req)
 		if err != nil {
@@ -310,8 +319,14 @@ func modelsHandler(cfg Config) http.HandlerFunc {
 func chatHandler(cfg Config) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "application/json")
-		if cfg.OpenRouterKey == "" {
-			http.Error(w, "OPENROUTER_API_KEY not set", http.StatusServiceUnavailable)
+		apiKey := cfg.AIGatewayKey
+		chatURL := "https://ai-gateway.vercel.sh/v1/chat/completions"
+		if cfg.OpenRouterKey != "" {
+			apiKey = cfg.OpenRouterKey
+			chatURL = "https://openrouter.ai/api/v1/chat/completions"
+		}
+		if apiKey == "" {
+			http.Error(w, "No AI API key set", http.StatusServiceUnavailable)
 			return
 		}
 		var body map[string]any
@@ -321,12 +336,12 @@ func chatHandler(cfg Config) http.HandlerFunc {
 		}
 		b, _ := json.Marshal(body)
 		client := &http.Client{Timeout: 90 * time.Second}
-		req, err := http.NewRequest("POST", "https://openrouter.ai/api/v1/chat/completions", bytes.NewReader(b))
+		req, err := http.NewRequest("POST", chatURL, bytes.NewReader(b))
 		if err != nil {
 			http.Error(w, err.Error(), http.StatusInternalServerError)
 			return
 		}
-		req.Header.Set("Authorization", "Bearer "+cfg.OpenRouterKey)
+		req.Header.Set("Authorization", "Bearer "+apiKey)
 		req.Header.Set("Content-Type", "application/json")
 		req.Header.Set("HTTP-Referer", "http://localhost")
 		req.Header.Set("X-Title", "Chromebook Portal")

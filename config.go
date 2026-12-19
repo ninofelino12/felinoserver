@@ -14,7 +14,8 @@ type Config struct {
 	TTYDPort       string
 	TTYDBin        string
 	PortalHost     string
-	OpenRouterKey  string
+	OpenRouterKey   string
+	AIGatewayKey    string
 }
 
 func loadConfig() Config {
@@ -61,6 +62,7 @@ func loadConfig() Config {
 		TTYDPort:   ttydPort,
 		TTYDBin:    ttydBin,
 		PortalHost:    getenv("PORTAL_HOST", "PUBLIC_HOST"),
-		OpenRouterKey: getenv("OPENROUTER_API_KEY", "OPENROUTER_KEY", "OR_API_KEY"),
+		OpenRouterKey:  getenv("OPENROUTER_API_KEY", "OPENROUTER_KEY", "OR_API_KEY"),
+		AIGatewayKey:   getenv("AI_GATEWAY_API_KEY", "VERCEL_AI_GATEWAY_API_KEY", "AIGATEWAY_API_KEY"),
 	}
 }
