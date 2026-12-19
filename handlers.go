@@ -153,11 +153,11 @@ func portalHTML(cfg Config) string {
 *{box-sizing:border-box}
 html,body{height:100%;margin:0}
 body{overflow:hidden;overscroll-behavior:none;background:#0a0d16;color:#e6e9f2;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;user-select:none;-webkit-user-select:none}
-#termFrame{position:fixed;inset:0;width:100%;height:100dvh;border:0;background:#000;z-index:0}
-.fab-stack{position:fixed;right:max(12px,env(safe-area-inset-right));bottom:max(16px,env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:10px;z-index:20}
+#termFrame{position:fixed;left:0;top:0;width:100%;height:calc(100dvh - 52px);border:0;background:#000;z-index:0}
+.fab-stack{position:fixed;right:max(12px,env(safe-area-inset-right));bottom:calc(52px + max(16px,env(safe-area-inset-bottom)));display:flex;flex-direction:column;gap:10px;z-index:20}
 .fab{width:44px;height:44px;border-radius:50%;background:#1f2747;border:1px solid #3a4a8a;color:#e6e9f2;display:flex;align-items:center;justify-content:center;font-size:16px;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.4);padding:0}
 .fab:hover{background:#263060}
-.keybar{position:fixed;left:max(12px,env(safe-area-inset-left));bottom:max(16px,env(safe-area-inset-bottom));display:flex;gap:6px;z-index:20;flex-wrap:wrap;max-width:60%}
+.keybar{position:fixed;left:0;right:0;bottom:0;min-height:52px;padding:8px 12px calc(8px + env(safe-area-inset-bottom));background:#11162a;border-top:1px solid #1f2747;display:flex;gap:6px;z-index:20;align-items:center;justify-content:center;flex-wrap:nowrap;overflow-x:auto}
 .keybar button{height:36px;padding:0 10px;border-radius:8px;background:#1f2747;border:1px solid #3a4a8a;color:#e6e9f2;font-size:12px;cursor:pointer}
 .fab.active{background:#5b8cff;border-color:#5b8cff}
 .drawer{position:fixed;left:0;bottom:0;right:0;max-height:48dvh;background:#11162a;border:1px solid #1f2747;border-radius:12px 12px 0 0;padding:12px;padding-bottom:max(14px,env(safe-area-inset-bottom));transform:translateY(100%);transition:transform .25s ease;z-index:15;overflow-y:auto;overflow-x:hidden;box-shadow:0 -4px 16px rgba(0,0,0,.4);user-select:text;-webkit-user-select:text}
@@ -165,7 +165,7 @@ body{overflow:hidden;overscroll-behavior:none;background:#0a0d16;color:#e6e9f2;f
 .backdrop{position:fixed;inset:0;background:rgba(0,0,0,.25);z-index:14;display:none}
 .backdrop.open{display:block}
 .hidden-ui .fab-stack{display:none}
-.menu-btn{position:fixed;right:max(12px,env(safe-area-inset-right));bottom:max(16px,env(safe-area-inset-bottom));height:44px;padding:0 12px;border-radius:8px;background:#1f2747;border:1px solid #3a4a8a;color:#e6e9f2;display:none;align-items:center;justify-content:center;font-size:14px;cursor:pointer;z-index:20}
+.menu-btn{position:fixed;right:max(12px,env(safe-area-inset-right));bottom:calc(52px + max(16px,env(safe-area-inset-bottom)));height:44px;padding:0 12px;border-radius:8px;background:#1f2747;border:1px solid #3a4a8a;color:#e6e9f2;display:none;align-items:center;justify-content:center;font-size:14px;cursor:pointer;z-index:20}
 .hidden-ui .menu-btn{display:flex}
 .panel{display:none}
 .panel.active{display:block}
