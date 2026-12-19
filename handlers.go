@@ -98,6 +98,8 @@ body{overflow:hidden;overscroll-behavior:none;background:#0a0d16;color:#e6e9f2;f
 .fab.active{background:#5b8cff;border-color:#5b8cff}
 .drawer{position:fixed;left:0;bottom:0;right:76px;max-height:42vh;background:#11162a;border:1px solid #1f2747;border-radius:12px 12px 0 0;padding:12px;transform:translateY(100%);transition:transform .25s ease;z-index:15;overflow:auto;box-shadow:0 -4px 16px rgba(0,0,0,.4)}
 .drawer.open{transform:translateY(0)}
+.backdrop{position:fixed;inset:0;background:rgba(0,0,0,.25);z-index:14;display:none}
+.backdrop.open{display:block}
 .hidden-ui .fab-stack{display:none}
 .menu-btn{position:fixed;right:max(12px,env(safe-area-inset-right));bottom:max(16px,env(safe-area-inset-bottom));height:44px;padding:0 12px;border-radius:8px;background:#1f2747;border:1px solid #3a4a8a;color:#e6e9f2;display:none;align-items:center;justify-content:center;font-size:14px;cursor:pointer;z-index:20}
 .hidden-ui .menu-btn{display:flex}
@@ -127,6 +129,7 @@ textarea{width:100%;height:160px;background:#050812;color:#c8d3ff;border:1px sol
 
 <button class="menu-btn" id="menuBtn">&#9776; Menu</button>
 
+<div class="backdrop" id="backdrop"></div>
 <div class="drawer" id="drawer">
   <div class="panel" id="panelTerminal">
     <h3>Terminal</h3>
@@ -161,12 +164,15 @@ const drawer=document.getElementById('drawer');
 const panels={terminal:'panelTerminal',status:'panelStatus',notes:'panelNotes',setup:'panelSetup'};
 function openPanel(name){
   drawer.classList.add('open');
+  backdrop.classList.add('open');
   Object.values(panels).forEach(function(id){document.getElementById(id).classList.remove('active');});
   document.getElementById(panels[name]).classList.add('active');
   if(name==='notes') loadNotes();
   if(name==='setup') loadSetup();
 }
-function closeDrawer(){drawer.classList.remove('open');}
+const backdrop=document.getElementById('backdrop');
+function closeDrawer(){drawer.classList.remove('open');backdrop.classList.remove('open');}
+function openDrawer(){backdrop.classList.add('open');}
 let currentPanel=null;
 function togglePanel(name){
   if(currentPanel===name && drawer.classList.contains('open')){closeDrawer();currentPanel=null;setActive('');}
@@ -178,6 +184,7 @@ function setActive(name){
 }
 document.getElementById('hideBtn').onclick=function(){document.body.classList.add('hidden-ui');};
 document.getElementById('menuBtn').onclick=function(){document.body.classList.remove('hidden-ui');};
+backdrop.onclick=function(){closeDrawer();currentPanel=null;setActive('');};
 
 document.querySelectorAll('.fab[data-panel]').forEach(function(b){
   b.onclick=function(){togglePanel(b.dataset.panel);};
