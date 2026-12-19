@@ -97,7 +97,7 @@ body{overflow:hidden;overscroll-behavior:none;background:#0a0d16;color:#e6e9f2;f
 .fab{width:44px;height:44px;border-radius:50%;background:#1f2747;border:1px solid #3a4a8a;color:#e6e9f2;display:flex;align-items:center;justify-content:center;font-size:16px;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.4);padding:0}
 .fab:hover{background:#263060}
 .fab.active{background:#5b8cff;border-color:#5b8cff}
-.drawer{position:fixed;left:0;bottom:env(safe-area-inset-bottom);right:calc(68px + env(safe-area-inset-right));max-height:48dvh;background:#11162a;border:1px solid #1f2747;border-radius:12px 12px 0 0;padding:12px;padding-bottom:max(14px,env(safe-area-inset-bottom));transform:translateY(100%);transition:transform .25s ease;z-index:15;overflow-y:auto;overflow-x:hidden;box-shadow:0 -4px 16px rgba(0,0,0,.4);user-select:text;-webkit-user-select:text}
+.drawer{position:fixed;left:0;bottom:0;right:0;max-height:48dvh;background:#11162a;border:1px solid #1f2747;border-radius:12px 12px 0 0;padding:12px;padding-bottom:max(14px,env(safe-area-inset-bottom));transform:translateY(100%);transition:transform .25s ease;z-index:15;overflow-y:auto;overflow-x:hidden;box-shadow:0 -4px 16px rgba(0,0,0,.4);user-select:text;-webkit-user-select:text}
 .drawer.open{transform:translateY(0)}
 .backdrop{position:fixed;inset:0;background:rgba(0,0,0,.25);z-index:14;display:none}
 .backdrop.open{display:block}
