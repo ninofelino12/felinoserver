@@ -92,6 +92,7 @@ const backdrop=document.getElementById('backdrop');
 function closeDrawer(){drawer.classList.remove('open');backdrop.classList.remove('open');}
 let currentPanel=null;
 function togglePanel(name){
+  if(name==='terminal'){closeDrawer();currentPanel=null;setActive('');return;}
   if(currentPanel===name && drawer.classList.contains('open')){closeDrawer();currentPanel=null;setActive('');}
   else{openPanel(name);currentPanel=name;setActive(name);}
 }
