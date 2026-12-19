@@ -341,12 +341,7 @@ async function loadCodex(){try{const r=await fetch('/api/codex');const d=await r
       document.getElementById('cxPurpose').value=it.purpose;
       document.getElementById('cxTags').value=(it.tags||[]).join(',');
       document.getElementById('cxContent').value=it.content;});});list.querySelectorAll('.cxDel').forEach(function(b){b.addEventListener('click',async function(){const id=parseInt(b.dataset.id);await fetch('/api/codex/'+id,{method:'DELETE'});await loadCodex();});});}catch(e){}}
-document.getElementById('cxSave').addEventListener('click',async function(){const payload={title:document.getElementById('cxTitle').value,github_url:document.getElementById('cxGithub').value,purpose:document.getElementById('cxPurpose').value,tags:document.getElementById('cxTags').value.split(',').map(function(s){return s.trim();}).filter(function(s){return s;}),content:document.getElementById('cxContent').value};const url=codexEditing?('/api/codex/'+codexEditing):'/api/codex';const method=codexEditing?'PUT':'POST';await fetch(url,{method:method,headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});codexEditing=null;document.getElementById('cxTitle').value='';
-  document.getElementById('cxGithub').value='';
-  document.getElementById('cxPurpose').value='';
-  document.getElementById('cxTags').value='';
-  document.getElementById('cxContent').value='';
-  await loadCodex();});
+document.getElementById('cxSave').addEventListener('click',async function(){const payload={title:document.getElementById('cxTitle').value,github_url:document.getElementById('cxGithub').value,purpose:document.getElementById('cxPurpose').value,tags:document.getElementById('cxTags').value.split(',').map(function(s){return s.trim();}).filter(function(s){return s;}),content:document.getElementById('cxContent').value};const url=codexEditing?('/api/codex/'+codexEditing):'/api/codex';const method=codexEditing?'PUT':'POST';try{const r=await fetch(url,{method:method,headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});const text=await r.text();let data={};try{data=JSON.parse(text);}catch(e){}if(!r.ok){alert('Gagal simpan: '+(data.error?(data.error.message||JSON.stringify(data.error)):text));return;}if(!codexEditing && data.id){codexEditing=data.id;}await loadCodex();}catch(e){alert('Gagal simpan: '+e.message);}});
 document.getElementById('cxNew').addEventListener('click',function(){codexEditing=null;document.getElementById('cxTitle').value='';
   document.getElementById('cxGithub').value='';
   document.getElementById('cxPurpose').value='';
